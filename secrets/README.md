@@ -1,0 +1,1 @@
+dowload your google oauth2 client id in a json format and save it as google-oauth.json
