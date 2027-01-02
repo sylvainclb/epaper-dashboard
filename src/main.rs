@@ -1,6 +1,7 @@
 mod app;
 mod config;
 mod constants;
+mod localization;
 mod models;
 mod services;
 
