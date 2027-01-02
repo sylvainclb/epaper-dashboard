@@ -2,7 +2,7 @@ use oauth2::TokenResponse;
 
 use crate::config::AppConfig;
 use crate::constants::APP_CONFIG_PATH;
-use crate::services::google_calendar::{self, auth::GoogleAuth, callback};
+use crate::services::google_calendar::{self, callback, client::GoogleCalendarClient};
 
 pub async fn init() -> anyhow::Result<()> {
     let config = AppConfig::load(APP_CONFIG_PATH)?;
@@ -22,8 +22,8 @@ pub async fn init() -> anyhow::Result<()> {
     let redirect_uri = format!("http://localhost:{}/", socket_addr.port());
     println!("Using redirect URI: {}", redirect_uri);
 
-    let google_auth = GoogleAuth::new(&credentials.installed)?;
-    let flow = google_auth.create_auth_flow(&redirect_uri)?;
+    let google_client = GoogleCalendarClient::new(&credentials.installed)?;
+    let flow = google_client.create_auth_flow(&redirect_uri)?;
 
     println!("Ouvre cette URL dans ton navigateur :");
     println!("{}", flow.auth_url());
@@ -34,7 +34,7 @@ pub async fn init() -> anyhow::Result<()> {
     flow.validate_csrf(&state)?;
     println!("CSRF token validated successfully.");
 
-    let tokens = flow.exchange_code_for_token(&google_auth, &code).await?;
+    let tokens = google_client.exchange_code_for_token(flow, &code).await?;
     let refresh_token = tokens
         .refresh_token()
         .ok_or_else(|| anyhow::anyhow!("Google did not return a refresh token"))?;
@@ -53,26 +53,20 @@ pub async fn run() -> anyhow::Result<()> {
     let credentials = google_calendar::load_config(&config.google_calendar.oauth_credentials_path)?;
     let refresh_token =
         google_calendar::token::load_refresh_token(&config.google_calendar.refresh_token_path)?;
-    let google_auth = GoogleAuth::new(&credentials.installed)?;
-    let access_token = google_auth.refresh_access_token(&refresh_token).await?;
+    let google_client = GoogleCalendarClient::new(&credentials.installed)?;
+    let access_token = google_client.refresh_access_token(&refresh_token).await?;
 
     println!("Access token successfully refreshed.");
 
-    let calendar = google_calendar::calendars::get_calendar_by_name(
-        &google_auth.http_client,
-        &access_token,
-        &config.google_calendar.calendar_name,
-    )
-    .await?
-    .ok_or_else(|| anyhow::anyhow!("No matching calendar found"))?;
+    let calendar = google_client
+        .get_calendar_by_name(&access_token, &config.google_calendar.calendar_name)
+        .await?
+        .ok_or_else(|| anyhow::anyhow!("No matching calendar found"))?;
     println!("Using calendar ID: {}", calendar.id);
 
-    let response = google_calendar::events::fetch_events(
-        &google_auth.http_client,
-        &access_token,
-        &calendar.id,
-    )
-    .await?;
+    let response = google_client
+        .fetch_events(&access_token, &calendar.id)
+        .await?;
     let calendar = google_calendar::mapper::map_calendar(
         config.google_calendar.calendar_name,
         response.items,

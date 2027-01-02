@@ -3,6 +3,7 @@ use serde::Deserialize;
 pub mod auth;
 pub mod calendars;
 pub mod callback;
+pub mod client;
 pub mod events;
 pub mod mapper;
 pub mod models;
