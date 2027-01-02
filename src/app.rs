@@ -1,7 +1,7 @@
 use oauth2::TokenResponse;
 
 use crate::config::AppConfig;
-use crate::contants::APP_CONFIG_PATH;
+use crate::constants::APP_CONFIG_PATH;
 use crate::services::google_calendar::{self, auth::GoogleAuth, callback};
 
 pub async fn init() -> anyhow::Result<()> {
