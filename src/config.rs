@@ -6,6 +6,27 @@ use serde::Deserialize;
 #[derive(Debug, Deserialize)]
 pub struct AppConfig {
     pub google_calendar: GoogleCalendarConfig,
+    #[serde(default)]
+    pub weather: Option<WeatherConfig>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct WeatherConfig {
+    pub latitude: f64,
+    pub longitude: f64,
+    pub location_name: String,
+    #[serde(default = "default_forecast_days")]
+    pub forecast_days: u8,
+    #[serde(default = "default_weather_language")]
+    pub language: String,
+}
+
+fn default_weather_language() -> String {
+    "fr".to_owned()
+}
+
+fn default_forecast_days() -> u8 {
+    5
 }
 
 #[derive(Debug, Deserialize)]

@@ -50,19 +50,42 @@ pub async fn init() -> anyhow::Result<()> {
 
 pub async fn run() -> anyhow::Result<()> {
     let config = AppConfig::load(APP_CONFIG_PATH)?;
+    if let Some(weather_config) = &config.weather {
+        let localization =
+            crate::localization::WeatherLocalization::load(&weather_config.language)?;
+        println!(
+            "{} {} :",
+            localization.forecast_title, weather_config.location_name
+        );
+        let forecast = crate::services::weather::fetch_forecast(
+            weather_config.latitude,
+            weather_config.longitude,
+            weather_config.forecast_days,
+        )
+        .await?;
+        for day in 0..forecast.daily.time.len() {
+            println!(
+                "{} — {}, {:.0} {} {:.0} °C, {} {} %",
+                forecast.daily.time[day],
+                localization.condition(forecast.daily.weather_code[day]),
+                forecast.daily.temperature_2m_min[day],
+                localization.temperature_range_separator,
+                forecast.daily.temperature_2m_max[day],
+                localization.rain_probability,
+                forecast.daily.precipitation_probability_max[day],
+            );
+        }
+    }
     let credentials = google_calendar::load_config(&config.google_calendar.oauth_credentials_path)?;
     let refresh_token =
         google_calendar::token::load_refresh_token(&config.google_calendar.refresh_token_path)?;
     let google_client = GoogleCalendarClient::new(&credentials.installed)?;
     let access_token = google_client.refresh_access_token(&refresh_token).await?;
 
-    println!("Access token successfully refreshed.");
-
     let calendar = google_client
         .get_calendar_by_name(&access_token, &config.google_calendar.calendar_name)
         .await?
         .ok_or_else(|| anyhow::anyhow!("No matching calendar found"))?;
-    println!("Using calendar ID: {}", calendar.id);
 
     let response = google_client
         .fetch_events(&access_token, &calendar.id)
@@ -72,6 +95,5 @@ pub async fn run() -> anyhow::Result<()> {
         response.items,
     )?;
 
-    println!("{:#?}", calendar);
     Ok(())
 }
