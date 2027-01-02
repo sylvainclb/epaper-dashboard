@@ -1,0 +1,4 @@
+[google_calendar]
+oauth_credentials_path = "secrets/google-oauth.json"
+refresh_token_path = "secrets/refresh_token.sec"
+calendar_name = "MyCalendar"

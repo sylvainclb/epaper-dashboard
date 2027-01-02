@@ -31,3 +31,4 @@ rustc-ice-*.txt
 # Added by user
 /secrets/*
 !/secrets/*.md
+/config/*.toml

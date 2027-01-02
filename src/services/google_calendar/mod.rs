@@ -1,7 +1,11 @@
 use serde::Deserialize;
 
 pub mod auth;
+pub mod calendars;
 pub mod callback;
+pub mod events;
+pub mod mapper;
+pub mod models;
 pub mod token;
 
 #[derive(Debug, Deserialize)]
@@ -20,9 +24,7 @@ pub struct GoogleOAuthConfig {
     pub redirect_uris: Vec<String>,
 }
 
-pub fn load_config(
-    path: impl AsRef<std::path::Path>,
-) -> anyhow::Result<OAuthCredentials> {
+pub fn load_config(path: impl AsRef<std::path::Path>) -> anyhow::Result<OAuthCredentials> {
     let config = std::fs::read_to_string(path)?;
     let credentials = serde_json::from_str(&config)?;
     Ok(credentials)
